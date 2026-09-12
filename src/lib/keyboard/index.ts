@@ -18,6 +18,10 @@ import type { HMK_Actuation } from "$lib/libhmk/actuation"
 import type { HMK_AdvancedKey } from "$lib/libhmk/advanced-keys"
 import type { HMK_AnalogInfo } from "$lib/libhmk/commands"
 import type {
+  HMK_DualConfig,
+  HMK_DualConfigResult,
+} from "$lib/libhmk/commands/dual-config"
+import type {
   HMK_PointingConfig,
   HMK_PointingConfigResult,
   HMK_PointingSideConfig,
@@ -39,6 +43,11 @@ export type SetPointingConfigParams = SetParams<HMK_PointingConfig>
 export type SetPointingSideConfigParams = {
   side: number
   data: HMK_PointingSideConfig
+}
+
+export type SetDualConfigParams = {
+  side: number
+  data: HMK_DualConfig
 }
 
 export type ResetProfileParams = { profile: number }
@@ -96,6 +105,8 @@ export type KeyboardAction = {
   setPointingConfig(params: SetPointingConfigParams): Promise<void>
   getPointingSideConfig(side: number): Promise<HMK_PointingSideConfigResult>
   setPointingSideConfig(params: SetPointingSideConfigParams): Promise<void>
+  getDualConfig(side: number): Promise<HMK_DualConfigResult>
+  setDualConfig(params: SetDualConfigParams): Promise<void>
 
   getKeymap(params: GetKeymapParams): Promise<number[][]>
   setKeymap(params: SetKeymapParams): Promise<void>

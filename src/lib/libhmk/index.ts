@@ -17,12 +17,13 @@ import { uint16Schema } from "$lib/integer"
 import z from "zod"
 
 export const HMK_FIRMWARE_MIN_VERSION = 0x0104
-export const HMK_FIRMWARE_MAX_VERSION = 0x010b
+export const HMK_FIRMWARE_MAX_VERSION = 0x010c
 export const featureVersionMap = {
   pollingRateSwitch: 0x0105,
   saveCalibrationThreshold: 0x0107,
   numDynamicKeystrokeMaxBindings: 0x0108,
   advancedKeyMacro: 0x0108,
+  dualBall: 0x010c,
 } as const
 export type Feature = keyof typeof featureVersionMap
 

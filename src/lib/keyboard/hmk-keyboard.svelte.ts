@@ -35,6 +35,7 @@ import {
   saveCalibrationThreshold,
   setCalibration,
 } from "$lib/libhmk/commands/calibration"
+import { getDualConfig, setDualConfig } from "$lib/libhmk/commands/dual-config"
 import { factoryReset } from "$lib/libhmk/commands/factory-reset"
 import { firmwareVersion } from "$lib/libhmk/commands/firmware-version"
 import {
@@ -78,6 +79,7 @@ import type {
   SetActuationMapParams,
   SetAdvancedKeysParams,
   SetCalibrationParams,
+  SetDualConfigParams,
   SetGamepadButtonsParams,
   SetGamepadOptionsParams,
   SetKeymapParams,
@@ -181,6 +183,12 @@ class HMKKeyboard implements Keyboard {
   }
   setPointingSideConfig(params: SetPointingSideConfigParams) {
     return setPointingSideConfig(this.commander, params)
+  }
+  getDualConfig(side: number) {
+    return getDualConfig(this.commander, side)
+  }
+  setDualConfig(params: SetDualConfigParams) {
+    return setDualConfig(this.commander, params)
   }
 
   getKeymap(params: GetKeymapParams) {

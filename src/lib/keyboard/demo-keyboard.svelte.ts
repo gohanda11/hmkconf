@@ -22,6 +22,12 @@ import {
   type HMK_AdvancedKey,
 } from "$lib/libhmk/advanced-keys"
 import {
+  defaultDualConfigForSide,
+  HMK_DUAL_SIDE_LEFT,
+  HMK_DUAL_SIDE_RIGHT,
+  type HMK_DualConfig,
+} from "$lib/libhmk/commands/dual-config"
+import {
   defaultPointingConfig,
   defaultPointingSideConfig,
   HMK_POINTING_SIDE_LEFT,
@@ -44,6 +50,7 @@ import type {
   ResetProfileParams,
   SetActuationMapParams,
   SetAdvancedKeysParams,
+  SetDualConfigParams,
   SetGamepadButtonsParams,
   SetGamepadOptionsParams,
   SetKeymapParams,
@@ -96,6 +103,7 @@ type DemoKeyboardState = {
   options: HMK_Options
   pointingConfig: HMK_PointingConfig
   pointingSideConfigs: Record<number, HMK_PointingSideConfig>
+  dualConfigs: Record<number, HMK_DualConfig>
   profiles: DemoKeyboardProfileState[]
 }
 
@@ -115,6 +123,10 @@ export class DemoKeyboard implements Keyboard {
     pointingSideConfigs: {
       [HMK_POINTING_SIDE_LEFT]: structuredClone(defaultPointingSideConfig),
       [HMK_POINTING_SIDE_RIGHT]: structuredClone(defaultPointingSideConfig),
+    },
+    dualConfigs: {
+      [HMK_DUAL_SIDE_LEFT]: defaultDualConfigForSide(HMK_DUAL_SIDE_LEFT),
+      [HMK_DUAL_SIDE_RIGHT]: defaultDualConfigForSide(HMK_DUAL_SIDE_RIGHT),
     },
     profiles: [...Array(numProfiles)].map((_, i) =>
       structuredClone(defaultProfile(i)),
@@ -167,6 +179,16 @@ export class DemoKeyboard implements Keyboard {
   }
   async setPointingSideConfig({ side, data }: SetPointingSideConfigParams) {
     this.#state.pointingSideConfigs[side] = data
+  }
+  async getDualConfig(side: number) {
+    return {
+      supported: true,
+      side,
+      config: this.#state.dualConfigs[side] ?? defaultDualConfigForSide(side),
+    }
+  }
+  async setDualConfig({ side, data }: SetDualConfigParams) {
+    this.#state.dualConfigs[side] = data
   }
   async resetProfile({ profile }: ResetProfileParams) {
     this.#state.profiles[profile] = structuredClone(defaultProfile(profile))

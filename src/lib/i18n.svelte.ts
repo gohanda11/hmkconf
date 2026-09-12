@@ -212,6 +212,22 @@ const en = {
   "pointing.layer": "Layer {layer}",
   "pointing.xAxis": "X Axis",
   "pointing.yAxis": "Y Axis",
+  "pointing.dualBallLeftTitle": "Dual Ball (Left)",
+  "pointing.dualBallRightTitle": "Dual Ball (Right)",
+  "pointing.dualBallSideDescription":
+    "Role and sensitivity for the {side} trackball.",
+  "pointing.dualBallRole": "Ball Role",
+  "pointing.dualBallRoleDescription":
+    "Cursor moves the pointer, Scroll sends scroll wheel ticks, Disabled ignores movement from this ball.",
+  "pointing.dualBallRoleCursor": "Cursor",
+  "pointing.dualBallRoleScroll": "Scroll",
+  "pointing.dualBallRoleDisabled": "Disabled",
+  "pointing.dualBallPointerSensitivity": "Pointer Sensitivity",
+  "pointing.dualBallPointerSensitivityDescription":
+    "Pointer speed for this ball in percent (10-200%). Higher values move the cursor further.",
+  "pointing.dualBallScrollSensitivity": "Scroll Sensitivity",
+  "pointing.dualBallScrollSensitivityDescription":
+    "Scroll speed for this ball in percent (10-200%). Higher values scroll further.",
   "pointing.saveFailed": "Failed to write settings: {error}",
   "pointing.figureCpi":
     "Diagram: higher CPI moves the cursor further for the same trackball movement",
@@ -729,6 +745,22 @@ const ja: Dictionary = {
   "pointing.layer": "レイヤー {layer}",
   "pointing.xAxis": "X 軸",
   "pointing.yAxis": "Y 軸",
+  "pointing.dualBallLeftTitle": "デュアルボール（左）",
+  "pointing.dualBallRightTitle": "デュアルボール（右）",
+  "pointing.dualBallSideDescription":
+    "{side}側トラックボールの役割と感度を設定します。",
+  "pointing.dualBallRole": "ボールの役割",
+  "pointing.dualBallRoleDescription":
+    "カーソルはポインター移動、スクロールはスクロール送信、無効はこのボールの移動を無視します。",
+  "pointing.dualBallRoleCursor": "カーソル",
+  "pointing.dualBallRoleScroll": "スクロール",
+  "pointing.dualBallRoleDisabled": "無効",
+  "pointing.dualBallPointerSensitivity": "ポインター感度",
+  "pointing.dualBallPointerSensitivityDescription":
+    "このボールのポインター速度（10-200%）。値を大きくするとカーソル移動量が増えます。",
+  "pointing.dualBallScrollSensitivity": "スクロール感度",
+  "pointing.dualBallScrollSensitivityDescription":
+    "このボールのスクロール速度（10-200%）。値を大きくするとスクロール量が増えます。",
   "pointing.saveFailed": "設定の書き込みに失敗しました: {error}",
   "pointing.figureCpi":
     "図解: CPI が高いほど同じトラックボール操作でのカーソル移動量が増えます",

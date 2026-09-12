@@ -23,6 +23,18 @@ this program. If not, see <https://www.gnu.org/licenses/>.
   import { t } from "$lib/i18n.svelte"
   import { keyboardContext } from "$lib/keyboard"
   import {
+    defaultDualConfigForSide,
+    HMK_DUAL_BALL_ROLE_CURSOR,
+    HMK_DUAL_BALL_ROLE_DISABLED,
+    HMK_DUAL_BALL_ROLE_SCROLL,
+    HMK_DUAL_BALL_SENS_MAX,
+    HMK_DUAL_BALL_SENS_MIN,
+    HMK_DUAL_CONFIG_MIN_VERSION,
+    HMK_DUAL_SIDE_LEFT,
+    HMK_DUAL_SIDE_RIGHT,
+    type HMK_DualConfig,
+  } from "$lib/libhmk/commands/dual-config"
+  import {
     defaultPointingConfig,
     defaultPointingSideConfig,
     HMK_POINTING_CONFIG_MIN_VERSION,
@@ -36,6 +48,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
   import { cn, displayVersion, type WithoutChildren } from "$lib/utils"
   import { toast } from "svelte-sonner"
   import type { HTMLAttributes } from "svelte/elements"
+  import { dualBallQueryContext } from "../queries/dual-ball-query.svelte"
   import { pointingQueryContext } from "../queries/pointing-query.svelte"
   import PointingFigure from "./pointing-figure.svelte"
 
@@ -69,6 +82,56 @@ this program. If not, see <https://www.gnu.org/licenses/>.
   // so dual hardware previews both halves without layout shift.
   const showLeft = $derived(left === undefined || left.supported)
   const showRight = $derived(right === undefined || right.supported)
+
+  const dualBallQuery = dualBallQueryContext.get()
+  // GET_DUAL_CONFIG requires firmware 0x010c or later; the query layer
+  // already skips the fetch on older firmware, so the resources stay
+  // undefined there and this gate hides the section.
+  const dualAvailable = version >= HMK_DUAL_CONFIG_MIN_VERSION
+  const dualLeft = $derived(dualBallQuery.left.current)
+  const dualRight = $derived(dualBallQuery.right.current)
+  const dualLeftConfig = $derived(dualLeft?.config)
+  const dualRightConfig = $derived(dualRight?.config)
+  // Same pattern as showLeft/showRight above: keep the card visible
+  // (disabled) while loading so the demo keyboard previews both halves.
+  const showDualLeft = $derived(dualLeft === undefined || dualLeft.supported)
+  const showDualRight = $derived(dualRight === undefined || dualRight.supported)
+
+  function dualConfigOf(side: number) {
+    return side === HMK_DUAL_SIDE_LEFT ? dualLeftConfig : dualRightConfig
+  }
+
+  function setDual(side: number, patch: Partial<HMK_DualConfig>) {
+    const dualConfig = dualConfigOf(side)
+    if (dualConfig)
+      void dualBallQuery.set({ side, data: { ...dualConfig, ...patch } })
+  }
+
+  function dualBallTitle(side: number) {
+    return t(
+      side === HMK_DUAL_SIDE_LEFT
+        ? "pointing.dualBallLeftTitle"
+        : "pointing.dualBallRightTitle",
+    )
+  }
+
+  function dualBallDescription(side: number) {
+    return t("pointing.dualBallSideDescription", {
+      side: t(
+        side === HMK_DUAL_SIDE_LEFT
+          ? "pointing.leftSide"
+          : "pointing.rightSide",
+      ),
+    })
+  }
+
+  function dualBallRoleLabel(role: number) {
+    return role === HMK_DUAL_BALL_ROLE_CURSOR
+      ? t("pointing.dualBallRoleCursor")
+      : role === HMK_DUAL_BALL_ROLE_SCROLL
+        ? t("pointing.dualBallRoleScroll")
+        : t("pointing.dualBallRoleDisabled")
+  }
 
   function orientOf(side: number | null) {
     if (side === null) return config
@@ -238,6 +301,83 @@ this program. If not, see <https://www.gnu.org/licenses/>.
           on={orient?.swapAxes ?? defaultPointingSideConfig.swapAxes}
         />
       </div>
+    </div>
+  {/snippet}
+  {#snippet dualBallCard(side: number)}
+    {@const dualConfig = dualConfigOf(side)}
+    {@const dualDefaults = defaultDualConfigForSide(side)}
+    <div
+      class="grid content-start gap-2.5 rounded-lg border bg-card p-3 shadow-sm"
+    >
+      <div class="grid">
+        <span class="text-[13px] leading-tight font-semibold"
+          >{dualBallTitle(side)}</span
+        >
+        <span class="text-xs leading-snug text-muted-foreground">
+          {dualBallDescription(side)}
+        </span>
+      </div>
+      <div class="grid min-w-0 flex-1 gap-1">
+        <div class="grid text-wrap">
+          <span class="text-[13px] leading-tight font-semibold"
+            >{t("pointing.dualBallRole")}</span
+          >
+          <span class="text-xs leading-snug text-muted-foreground">
+            {t("pointing.dualBallRoleDescription")}
+          </span>
+        </div>
+        <Select.Root
+          bind:value={
+            () => String(dualConfig?.role ?? dualDefaults.role),
+            (v) => setDual(side, { role: Number(v) })
+          }
+          disabled={!dualConfig}
+          type="single"
+        >
+          <Select.Trigger class="w-36" size="sm">
+            <span
+              >{dualBallRoleLabel(dualConfig?.role ?? dualDefaults.role)}</span
+            >
+          </Select.Trigger>
+          <Select.Content class="w-[var(--bits-select-anchor-width)]">
+            <Select.Item value={String(HMK_DUAL_BALL_ROLE_CURSOR)}>
+              {t("pointing.dualBallRoleCursor")}
+            </Select.Item>
+            <Select.Item value={String(HMK_DUAL_BALL_ROLE_SCROLL)}>
+              {t("pointing.dualBallRoleScroll")}
+            </Select.Item>
+            <Select.Item value={String(HMK_DUAL_BALL_ROLE_DISABLED)}>
+              {t("pointing.dualBallRoleDisabled")}
+            </Select.Item>
+          </Select.Content>
+        </Select.Root>
+      </div>
+      <CommitSlider
+        bind:committed={
+          () => dualConfig?.sensPointer ?? dualDefaults.sensPointer,
+          (v) => setDual(side, { sensPointer: v })
+        }
+        description={t("pointing.dualBallPointerSensitivityDescription")}
+        disabled={!dualConfig}
+        display={(v) => `${v}%`}
+        max={HMK_DUAL_BALL_SENS_MAX}
+        min={HMK_DUAL_BALL_SENS_MIN}
+        step={10}
+        title={t("pointing.dualBallPointerSensitivity")}
+      />
+      <CommitSlider
+        bind:committed={
+          () => dualConfig?.sensScroll ?? dualDefaults.sensScroll,
+          (v) => setDual(side, { sensScroll: v })
+        }
+        description={t("pointing.dualBallScrollSensitivityDescription")}
+        disabled={!dualConfig}
+        display={(v) => `${v}%`}
+        max={HMK_DUAL_BALL_SENS_MAX}
+        min={HMK_DUAL_BALL_SENS_MIN}
+        step={10}
+        title={t("pointing.dualBallScrollSensitivity")}
+      />
     </div>
   {/snippet}
   <FixedScrollArea class="flex flex-col gap-2.5 p-3">
@@ -608,6 +748,14 @@ this program. If not, see <https://www.gnu.org/licenses/>.
               })}
             </span>
           </div>
+        {/if}
+        {#if dualAvailable}
+          {#if showDualLeft}
+            {@render dualBallCard(HMK_DUAL_SIDE_LEFT)}
+          {/if}
+          {#if showDualRight}
+            {@render dualBallCard(HMK_DUAL_SIDE_RIGHT)}
+          {/if}
         {/if}
       </div>
     {/if}
