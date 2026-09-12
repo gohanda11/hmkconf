@@ -52,6 +52,21 @@ export class ConfiguratorPerformanceState {
 export const performanceStateContext =
   new Context<ConfiguratorPerformanceState>("hmk-performance-state")
 
+export class ConfiguratorKeyTesterState {
+  layer = $state(0)
+
+  reset() {
+    this.layer = 0
+  }
+  setLayer(layer: number) {
+    this.layer = layer
+  }
+}
+
+export const keyTesterStateContext = new Context<ConfiguratorKeyTesterState>(
+  "hmk-key-tester-state",
+)
+
 export class ConfiguratorAdvancedKeysState {
   layer = $state(0)
   index: number | null = $state(null)
@@ -148,12 +163,14 @@ export class ConfiguratorGlobalState {
   #performanceState: ConfiguratorPerformanceState
   #advancedKeysState: ConfiguratorAdvancedKeysState
   #gamepadState: ConfiguratorGamepadState
+  #keyTesterState: ConfiguratorKeyTesterState
 
   constructor() {
     this.#remapState = remapStateContext.get()
     this.#performanceState = performanceStateContext.get()
     this.#advancedKeysState = advancedKeysStateContext.get()
     this.#gamepadState = gamepadStateContext.get()
+    this.#keyTesterState = keyTesterStateContext.get()
   }
 
   setProfile(profile: number) {
@@ -162,6 +179,7 @@ export class ConfiguratorGlobalState {
     this.#performanceState.reset()
     this.#advancedKeysState.reset()
     this.#gamepadState.reset()
+    this.#keyTesterState.reset()
   }
 }
 
@@ -304,6 +322,7 @@ export function setConfiguratorStateContext() {
   performanceStateContext.set(new ConfiguratorPerformanceState())
   advancedKeysStateContext.set(new ConfiguratorAdvancedKeysState())
   gamepadStateContext.set(new ConfiguratorGamepadState())
+  keyTesterStateContext.set(new ConfiguratorKeyTesterState())
   // Global state depends on all other states.
   globalStateContext.set(new ConfiguratorGlobalState())
   setConfiguratorPersistedState()

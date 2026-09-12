@@ -15,6 +15,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 
 <script lang="ts">
   import FixedScrollArea from "$lib/components/fixed-scroll-area.svelte"
+  import LayerSelect from "$lib/components/layer-select.svelte"
   import { Badge } from "$lib/components/ui/badge"
   import { Button } from "$lib/components/ui/button"
   import { t } from "$lib/i18n.svelte"
@@ -22,33 +23,53 @@ this program. If not, see <https://www.gnu.org/licenses/>.
     getKeycodeLayout,
     setKeycodeLayout,
   } from "$lib/keycodes/layout.svelte"
-  import { getTesterDisplayWithActual } from "$lib/keycodes/tester-display"
+  import {
+    findTesterKeycodeForWebCode,
+    getTesterBadge,
+    resolveTesterLayerKeycodes,
+    type TesterBadge,
+  } from "$lib/keycodes/tester-display"
+  import { keyTesterStateContext } from "../context.svelte"
+  import { advancedKeysQueryContext } from "../queries/advanced-keys-query.svelte"
+  import { keymapQueryContext } from "../queries/keymap-query.svelte"
   import { keyTesterHighlightContext } from "./tester-state.svelte"
 
   const tester = keyTesterHighlightContext.get()
+  const keyTesterState = keyTesterStateContext.get()
+  const { layer } = $derived(keyTesterState)
+  const { current: keymap } = $derived(keymapQueryContext.get().keymap)
+  const { current: advancedKeys } = $derived(
+    advancedKeysQueryContext.get().advancedKeys,
+  )
 
-  function testerLabel(webCode: string): string {
-    return getTesterDisplayWithActual(
+  type TesterEntry = TesterBadge & { webCode: string }
+
+  const resolvedKeycodes = $derived(
+    resolveTesterLayerKeycodes(
+      keymap?.[layer]?.length ?? 0,
+      keymap?.[layer],
+      advancedKeys,
+      layer,
+    ),
+  )
+
+  function testerEntry(webCode: string): TesterEntry {
+    const layout = getKeycodeLayout()
+    const { main, actual } = getTesterBadge(
       webCode,
+      findTesterKeycodeForWebCode(webCode, resolvedKeycodes, layout),
       tester.shiftAtPress.get(webCode) ?? false,
-      getKeycodeLayout(),
+      layout,
       tester.keyAtPress.get(webCode),
     )
+    return { webCode, main, actual }
   }
 
-  const pressedDisplays = $derived(
-    [...tester.pressed].map((webCode) => ({
-      webCode,
-      label: testerLabel(webCode),
-    })),
-  )
+  const pressedDisplays = $derived([...tester.pressed].map(testerEntry))
   const latchedDisplays = $derived(
     [...tester.latched]
       .filter((webCode) => !tester.pressed.has(webCode))
-      .map((webCode) => ({
-        webCode,
-        label: testerLabel(webCode),
-      })),
+      .map(testerEntry),
   )
 
   const toggleLayout = () => {
@@ -57,6 +78,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 </script>
 
 <FixedScrollArea class="flex flex-col gap-4 p-4">
+  <LayerSelect bind:layer={() => layer, (v) => keyTesterState.setLayer(v)} />
   <div class="flex items-center justify-between gap-2">
     <Button
       aria-label={t("remap.legendLayout")}
@@ -83,8 +105,18 @@ this program. If not, see <https://www.gnu.org/licenses/>.
       {#if pressedDisplays.length === 0}
         <span class="text-xs text-muted-foreground">—</span>
       {:else}
-        {#each pressedDisplays as { webCode, label } (webCode)}
-          <Badge>{label}</Badge>
+        {#each pressedDisplays as { webCode, main, actual } (webCode)}
+          <Badge title={webCode}>
+            <span>{main}</span>
+            {#if actual !== undefined}
+              <span
+                class="text-[10px] opacity-70"
+                title={t("tester.actualKey")}
+              >
+                {actual}
+              </span>
+            {/if}
+          </Badge>
         {/each}
       {/if}
     </div>
@@ -95,8 +127,18 @@ this program. If not, see <https://www.gnu.org/licenses/>.
       {#if latchedDisplays.length === 0}
         <span class="text-xs text-muted-foreground">—</span>
       {:else}
-        {#each latchedDisplays as { webCode, label } (webCode)}
-          <Badge variant="secondary">{label}</Badge>
+        {#each latchedDisplays as { webCode, main, actual } (webCode)}
+          <Badge title={webCode} variant="secondary">
+            <span>{main}</span>
+            {#if actual !== undefined}
+              <span
+                class="text-[10px] opacity-70"
+                title={t("tester.actualKey")}
+              >
+                {actual}
+              </span>
+            {/if}
+          </Badge>
         {/each}
       {/if}
     </div>

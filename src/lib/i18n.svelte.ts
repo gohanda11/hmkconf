@@ -135,6 +135,7 @@ const en = {
   "tester.reset": "Reset",
   "tester.pressedKeys": "Pressed Keys",
   "tester.releasedKeys": "Released Keys",
+  "tester.actualKey": "Character actually typed (OS output)",
 
   "pointing.title": "Pointing Device",
   "pointing.description":
@@ -669,6 +670,7 @@ const ja: Dictionary = {
   "tester.reset": "リセット",
   "tester.pressedKeys": "押下中のキー",
   "tester.releasedKeys": "離したキー",
+  "tester.actualKey": "実際に入力された文字（OS の出力）",
 
   "pointing.title": "ポインティングデバイス",
   "pointing.description":

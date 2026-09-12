@@ -13,6 +13,9 @@
  * this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
+import { HMK_AKType, type HMK_AdvancedKey } from "$lib/libhmk/advanced-keys"
+import { Keycode } from "$lib/libhmk/keycodes"
+import { getKeycodeMetadata } from "."
 import type { KeycodeLayout } from "./layout.svelte"
 
 type KeyChar = { normal: string; shift: string }
@@ -126,22 +129,100 @@ export function getTesterDisplay(
 }
 
 /**
- * Tester label preferring the character the OS actually produced
- * (`KeyboardEvent.key` at press time). Falls back to the simulated
- * `getTesterDisplay` legend when there is no printable `actualKey`
- * (single character, e.g. `a`, `A`, `!`, `ろ`; modifiers, function keys
- * and friends fall back). Space renders as `Space` so the badge stays
- * readable.
+ * Resolves the keycode a key position reports on a tester layer. Keys
+ * configured as tap-hold (modtap) advanced keys register their tap keycode
+ * when tapped, so those resolve through the advanced key table instead of
+ * the keymap entry. This is the same mapping the tester highlight uses to
+ * match a physical `KeyboardEvent.code` against `webCodes`.
  */
-export function getTesterDisplayWithActual(
+export function resolveTesterKeycode(
+  key: number,
+  layerKeycodes: number[] | undefined,
+  advancedKeys: HMK_AdvancedKey[] | undefined,
+  layer: number,
+): number {
+  for (const { layer: akLayer, key: akKey, action } of advancedKeys ?? []) {
+    if (
+      akLayer === layer &&
+      akKey === key &&
+      action.type === HMK_AKType.TAP_HOLD
+    ) {
+      return action.tapKeycode
+    }
+  }
+  return layerKeycodes?.[key] ?? Keycode.KC_NO
+}
+
+/**
+ * Resolves every key position of a tester layer up front so badges can map
+ * a physical `KeyboardEvent.code` without re-resolving per key press.
+ */
+export function resolveTesterLayerKeycodes(
+  keyCount: number,
+  layerKeycodes: number[] | undefined,
+  advancedKeys: HMK_AdvancedKey[] | undefined,
+  layer: number,
+): number[] {
+  return Array.from({ length: keyCount }, (_, key) =>
+    resolveTesterKeycode(key, layerKeycodes, advancedKeys, layer),
+  )
+}
+
+/**
+ * Finds the keycode assigned to a physical key on the tester layer by
+ * matching `webCodes`, exactly like the tester highlight does. Returns
+ * `undefined` when nothing on the layer claims the code (unregistered
+ * `webCodes`, `KC_NO`, …) so callers can fall back to the simulated label.
+ */
+export function findTesterKeycodeForWebCode(
   webCode: string,
+  resolvedKeycodes: number[],
+  layout: KeycodeLayout,
+): number | undefined {
+  for (const keycode of resolvedKeycodes) {
+    if (getKeycodeMetadata(keycode, layout).webCodes.includes(webCode)) {
+      return keycode
+    }
+  }
+  return undefined
+}
+
+export type TesterBadge = {
+  /** Keycode name from the keymap (or the simulated label as fallback). */
+  main: string
+  /** Character the OS actually produced, when worth showing alongside. */
+  actual?: string
+}
+
+/**
+ * Tester badge for a pressed physical key. The primary label is the key
+ * (`keycode`) assigned on the current tester layer; the character the OS
+ * actually produced is kept as a small companion label unless it adds
+ * nothing (unprintable, or identical to the primary label). Keys with no
+ * keymap match fall back to the simulated `getTesterDisplay` legend.
+ * Space renders as `Space` so the badge stays readable.
+ */
+export function getTesterBadge(
+  webCode: string,
+  resolvedKeycode: number | undefined,
   shift: boolean,
   layout: KeycodeLayout,
   actualKey: string | undefined,
-): string {
-  if (actualKey !== undefined && actualKey.length === 1) {
-    if (actualKey === " ") return "Space"
-    return actualKey
+): TesterBadge {
+  const actual =
+    actualKey !== undefined && actualKey.length === 1
+      ? actualKey === " "
+        ? "Space"
+        : actualKey
+      : undefined
+  if (resolvedKeycode !== undefined) {
+    // Multi-line legends (e.g. JP `"\n2`) collapse to one line.
+    const main = getKeycodeMetadata(resolvedKeycode, layout).name.replaceAll(
+      "\n",
+      " ",
+    )
+    return actual !== undefined && actual !== main ? { main, actual } : { main }
   }
-  return getTesterDisplay(webCode, shift, layout)
+  const main = getTesterDisplay(webCode, shift, layout)
+  return actual !== undefined && actual !== main ? { main, actual } : { main }
 }
